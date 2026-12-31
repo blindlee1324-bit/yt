@@ -8,6 +8,7 @@ const say = t => { $('msg').textContent = t; };
 
 if (!cfg.firebase.apiKey || !cfg.firebase.databaseURL) {
   say('config.js에 Firebase 설정을 먼저 입력해 주세요. (README.md 참고)');
+  $('join').disabled = true;
   return;
 }
 
@@ -66,70 +67,33 @@ firebase.auth().onAuthStateChanged(user => {
     presence = s.val() || {};
     $('listeners').textContent = `👤 ${Object.keys(presence).length}명 듣는 중`;
   }, fail);
-  // 별도 입장 버튼 없이 접속과 동시에 방에 참여한다.
-  joined = true;
+  $('addBtn').disabled = false;
+});
 
+// ---- 입장 (브라우저 자동재생 제한 때문에 클릭이 필요) ----
+$('join').onclick = () => {
+  if (!uid) return say('연결 중입니다. 잠시 후 다시 눌러 주세요.');
+  joined = true;
+  $('join').hidden = true;
   const conn = ref.child('presence/' + uid).push();
   db.ref('.info/connected').on('value', s => {
     if (s.val()) conn.onDisconnect().remove().then(() => conn.set(true));
   });
-
-  // 플레이어는 자동으로 준비하지만 영상 재생은 사용자가 직접 누른다.
   window.onYouTubeIframeAPIReady = createPlayer;
-  document.head.append(el('script', {
-    src: 'https://www.youtube.com/iframe_api'
-  }));
-
-  $('addBtn').disabled = false;
-});
+  document.head.append(el('script', { src: 'https://www.youtube.com/iframe_api' }));
+};
 
 function createPlayer() {
-  const outer = document.createElement('iframe');
-
-  outer.id = 'player';
-  outer.width = '200';
-  outer.height = '200';
-  outer.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture');
-  outer.setAttribute('allowfullscreen', '');
-
-  outer.srcdoc = `
-    <!DOCTYPE html>
-    <html>
-    <head>
-      <meta name="referrer" content="no-referrer">
-      <style>
-        html, body {
-          margin: 0;
-          width: 100%;
-          height: 100%;
-          overflow: hidden;
-        }
-        iframe {
-          width: 100%;
-          height: 100%;
-          border: 0;
-        }
-      </style>
-    </head>
-    <body>
-      <iframe
-        src="https://www.youtube.com/embed/"
-        allow="autoplay; encrypted-media; picture-in-picture"
-        allowfullscreen>
-      </iframe>
-    </body>
-    </html>
-  `;
-
-  $('player').replaceWith(outer);
-
-  // srcdoc 내부 iframe은 YT.Player가 직접 제어할 수 없으므로
-  // 기존 API 동기화 기능을 유지하려면 별도 메시지 브리지가 필요하다.
-  playerReady = false;
-
-  console.warn(
-    'srcdoc 테스트 구조: 기존 YT.Player API 제어는 아직 연결되지 않았습니다.'
-  );
+  player = new YT.Player('player', {
+    width: 200, height: 200,
+    playerVars: { controls: 0, disablekb: 1, playsinline: 1, rel: 0, origin: location.origin },
+    events: {
+      onReady: () => { playerReady = true; player.setVolume(+$('volume').value); sync(); },
+      onStateChange: onPlayerState,
+      onError: onPlayerError,
+      onAutoplayBlocked: () => say('자동재생이 차단되었습니다. 작은 영상의 재생 버튼을 눌러 주세요.')
+    }
+  });
 }
 
 function sync() {
@@ -141,10 +105,8 @@ function sync() {
   }
   if (loadedKey !== state.key) {
     loadedKey = state.key;
-    lastSeek = 0;
     say('');
-    // 영상을 준비만 하고 재생은 시작하지 않는다.
-    player.cueVideoById({ videoId: it.vid, startSeconds: elapsed() });
+    player.loadVideoById({ videoId: it.vid, startSeconds: elapsed() });
   }
 }
 
@@ -152,27 +114,14 @@ function onPlayerState(e) {
   const it = current();
   if (!it || loadedKey !== state.key) return;
   if (e.data === YT.PlayerState.PLAYING) {
-    const target = elapsed();
-    // 각자가 재생 버튼을 누른 시점에 공용 재생 시각으로 위치를 맞춘다.
-    if (Math.abs(player.getCurrentTime() - target) > 1.5 &&
-        (Date.now() - lastSeek > 1500 || lastSeek === 0)) {
+    if (Math.abs(player.getCurrentTime() - elapsed()) > 4 && Date.now() - lastSeek > 10000) {
       lastSeek = Date.now();
-      player.seekTo(target, true);
+      player.seekTo(elapsed(), true);
     }
     fillFromPlayer(it);
   }
   // 곡 길이를 모르는 경우를 대비해, 추가한 사람의 재생이 끝나면 완료 처리
-  if (e.data === YT.PlayerState.PLAYING) {
-  // 재생 버튼을 누르면 현재 공용 플레이타임으로 이동한다.
-  const target = elapsed();
-
-  if (Math.abs(player.getCurrentTime() - target) > 1) {
-    lastSeek = Date.now();
-    player.seekTo(target, true);
-  }
-
-  fillFromPlayer(it);
-  }
+  if (e.data === YT.PlayerState.ENDED && it.uid === uid) finish(state.key);
 }
 
 // API 키가 없을 때: 추가한 사람의 플레이어에서 제목/길이를 보충
@@ -319,7 +268,7 @@ $('addForm').onsubmit = async e => {
     }
     if (!ok) throw new Error('추가하지 못했습니다. 3초 뒤 다시 시도해 주세요.');
     $('url').value = '';
-    say('추가했습니다. 유튜브 플레이어의 재생 버튼을 누르면 현재 플레이타임부터 재생됩니다.');
+    say(joined ? '추가했습니다.' : '추가했습니다. "입장해서 듣기"를 눌러야 재생됩니다.');
   } catch (err) {
     say(/^http /.test(err.message) ? '곡 정보를 가져오지 못했습니다. API 키 설정을 확인하세요.' : err.message);
   }
