@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Content-Security-Policy" content="
+  default-src 'none';
+  base-uri 'none';
+  form-action 'none';
+  style-src 'self';
+  script-src 'self' https://www.youtube.com https://www.gstatic.com https://*.firebaseio.com https://*.firebasedatabase.app;
+  frame-src https://www.youtube.com https://*.firebaseio.com https://*.firebasedatabase.app;
+  connect-src https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebasedatabase.app wss://*.firebasedatabase.app https://www.youtube.com https://itunes.apple.com;
+  img-src https://i.ytimg.com">
+<title>같이듣기</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>같이듣기</h1>
+    <span id="listeners"></span>
+    <button id="invite" type="button" class="ghost">초대 링크 복사</button>
+  </header>
+
+  <section class="now">
+    <div class="screen"><div id="player"></div></div>
+    <div class="panel">
+      <h2 id="nowTitle">재생 중인 곡이 없습니다</h2>
+      <p id="nowSub" class="muted"></p>
+      <progress id="progress" max="1" value="0"></progress>
+      <p id="time" class="muted">0:00 / 0:00</p>
+      <label class="volume">볼륨
+        <input id="volume" type="range" min="0" max="100" value="50">
+        <output id="volumeText">50</output>
+      </label>
+      <div class="buttons">
+        <button id="join" type="button">입장해서 듣기</button>
+        <button id="skip" type="button" class="danger" hidden>내 곡 넘기기</button>
+      </div>
+    </div>
+  </section>
+
+  <form id="addForm">
+    <input id="nick" maxlength="20" placeholder="닉네임" autocomplete="off" required>
+    <input id="url" maxlength="300" placeholder="유튜브 URL 붙여넣기" autocomplete="off" required>
+    <button id="addBtn" disabled>추가</button>
+  </form>
+  <p id="msg" role="status"></p>
+
+  <h2>플레이리스트 <span id="count" class="muted"></span></h2>
+  <ol id="list"></ol>
+  <nav id="pager"></nav>
+</main>
+<script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-database-compat.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

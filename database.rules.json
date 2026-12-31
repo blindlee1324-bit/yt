@@ -1,0 +1,126 @@
+{
+  "rules": {
+    "rooms": {
+      "$room": {
+        ".read": "auth != null && $room.length >= 12",
+        "meta": {
+          ".write": "auth != null && $room.length >= 12 && newData.exists() && newData.hasChildren(['count','last']) && newData.child('count').val() === (data.exists() ? data.child('count').val() + 1 : 1) && !root.child('rooms').child($room).child('queue').child(newData.child('last').val()).exists() && newData.parent().child('queue').child(newData.child('last').val()).child('n').val() === newData.child('count').val()",
+          "count": {
+            ".validate": "newData.isNumber()"
+          },
+          "last": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+          },
+          "$o": {
+            ".validate": false
+          }
+        },
+        "queue": {
+          ".indexOn": [
+            "n"
+          ],
+          "$key": {
+            ".write": "auth != null && $room.length >= 12 && newData.exists() && (data.exists() ? data.child('uid').val() === auth.uid : newData.child('uid').val() === auth.uid) && newData.hasChildren(['vid','uid','n','name','title','dur','addedAt']) && (data.exists() ? (newData.child('vid').val() === data.child('vid').val() && newData.child('uid').val() === data.child('uid').val() && newData.child('n').val() === data.child('n').val() && newData.child('name').val() === data.child('name').val() && newData.child('addedAt').val() === data.child('addedAt').val() && (data.child('done').val() !== true || newData.child('done').val() === true)) : (newData.child('n').val() === newData.parent().parent().child('meta/count').val() && newData.parent().parent().child('meta/last').val() === $key && newData.parent().parent().child('lastAdd').child(auth.uid).val() === now && newData.child('addedAt').val() === now))",
+            "vid": {
+              ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{11}$/)"
+            },
+            "uid": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 128"
+            },
+            "n": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000"
+            },
+            "name": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 20"
+            },
+            "title": {
+              ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 200"
+            },
+            "ch": {
+              ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 100"
+            },
+            "dur": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10800"
+            },
+            "addedAt": {
+              ".validate": "newData.isNumber()"
+            },
+            "pub": {
+              ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 30"
+            },
+            "views": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000000000000"
+            },
+            "likes": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000000000"
+            },
+            "desc": {
+              ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 1000"
+            },
+            "tags": {
+              ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 300"
+            },
+            "album": {
+              ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 200"
+            },
+            "artist": {
+              ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 200"
+            },
+            "genre": {
+              ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 60"
+            },
+            "rel": {
+              ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 30"
+            },
+            "done": {
+              ".validate": "newData.isBoolean()"
+            },
+            "$o": {
+              ".validate": false
+            }
+          }
+        },
+        "state": {
+          ".write": "auth != null && $room.length >= 12 && newData.exists() && newData.hasChildren(['key','n','at']) && newData.child('at').val() === now && root.child('rooms').child($room).child('queue').child(newData.child('key').val()).child('n').val() === newData.child('n').val() && newData.child('n').val() === (data.exists() ? data.child('n').val() + 1 : 1) && (!data.exists() || root.child('rooms').child($room).child('queue').child(data.child('key').val()).child('done').val() === true || (root.child('rooms').child($room).child('queue').child(data.child('key').val()).child('dur').val() > 0 && now >= data.child('at').val() + root.child('rooms').child($room).child('queue').child(data.child('key').val()).child('dur').val() * 1000 - 2000) || (root.child('rooms').child($room).child('queue').child(data.child('key').val()).child('dur').val() === 0 && !root.child('rooms').child($room).child('presence').child(root.child('rooms').child($room).child('queue').child(data.child('key').val()).child('uid').val()).exists()) || (root.child('rooms').child($room).child('errors').child(data.child('key').val()).child(auth.uid).exists() && (!root.child('rooms').child($room).child('presence').child(root.child('rooms').child($room).child('queue').child(data.child('key').val()).child('uid').val()).exists() || (newData.hasChild('eb') && newData.child('eb').val() !== auth.uid && root.child('rooms').child($room).child('errors').child(data.child('key').val()).child(newData.child('eb').val()).exists()))))",
+          "key": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+          },
+          "n": {
+            ".validate": "newData.isNumber()"
+          },
+          "at": {
+            ".validate": "newData.isNumber()"
+          },
+          "eb": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 128"
+          },
+          "$o": {
+            ".validate": false
+          }
+        },
+        "errors": {
+          "$key": {
+            "$uid": {
+              ".write": "auth != null && $room.length >= 12 && newData.exists() && $uid === auth.uid && root.child('rooms').child($room).child('state').child('key').val() === $key",
+              ".validate": "newData.isNumber()"
+            }
+          }
+        },
+        "presence": {
+          "$uid": {
+            "$conn": {
+              ".write": "auth != null && $room.length >= 12 && $uid === auth.uid",
+              ".validate": "newData.val() === true"
+            }
+          }
+        },
+        "lastAdd": {
+          "$uid": {
+            ".write": "auth != null && $room.length >= 12 && newData.exists() && $uid === auth.uid",
+            ".validate": "newData.val() === now && (!data.exists() || now - data.val() >= 3000)"
+          }
+        }
+      }
+    }
+  }
+}
