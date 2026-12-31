@@ -87,17 +87,19 @@ function createPlayer() {
   player = new YT.Player('player', {
     width: 200, height: 200,
     playerVars: {
-  loop: 1,
-  start: 0,
-  iv_load_policy: 3,
-  enablejsapi: 1,
-  origin: 'https://blindlee1324-bit.github.io'
-},
+      controls: 1,
+      playsinline: 1,
+      rel: 0,
+      loop: 1,
+      start: 0,
+      iv_load_policy: 3,
+      enablejsapi: 1,
+      origin: 'https://blindlee1324-bit.github.io'
+    },
     events: {
       onReady: () => { playerReady = true; player.setVolume(+$('volume').value); sync(); },
       onStateChange: onPlayerState,
-      onError: onPlayerError,
-      onAutoplayBlocked: () => say('자동재생이 차단되었습니다. 작은 영상의 재생 버튼을 눌러 주세요.')
+      onError: onPlayerError
     }
   });
 }
@@ -111,8 +113,10 @@ function sync() {
   }
   if (loadedKey !== state.key) {
     loadedKey = state.key;
+    lastSeek = 0;
     say('');
-    player.loadVideoById({ videoId: it.vid, startSeconds: elapsed() });
+    // 영상을 준비만 하고 재생은 시작하지 않는다.
+    player.cueVideoById({ videoId: it.vid, startSeconds: elapsed() });
   }
 }
 
@@ -120,9 +124,12 @@ function onPlayerState(e) {
   const it = current();
   if (!it || loadedKey !== state.key) return;
   if (e.data === YT.PlayerState.PLAYING) {
-    if (Math.abs(player.getCurrentTime() - elapsed()) > 4 && Date.now() - lastSeek > 10000) {
+    const target = elapsed();
+    // 각자가 재생 버튼을 누른 시점에 공용 재생 시각으로 위치를 맞춘다.
+    if (Math.abs(player.getCurrentTime() - target) > 1.5 &&
+        (Date.now() - lastSeek > 1500 || lastSeek === 0)) {
       lastSeek = Date.now();
-      player.seekTo(elapsed(), true);
+      player.seekTo(target, true);
     }
     fillFromPlayer(it);
   }
