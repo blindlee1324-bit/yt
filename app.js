@@ -84,38 +84,52 @@ firebase.auth().onAuthStateChanged(user => {
 });
 
 function createPlayer() {
-  const iframe = document.createElement('iframe');
+  const outer = document.createElement('iframe');
 
-  iframe.id = 'player';
-  iframe.width = '200';
-  iframe.height = '200';
-  iframe.referrerPolicy = 'no-referrer';
-  iframe.allow = 'autoplay; encrypted-media; picture-in-picture';
-  iframe.allowFullscreen = true;
+  outer.id = 'player';
+  outer.width = '200';
+  outer.height = '200';
+  outer.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture');
+  outer.setAttribute('allowfullscreen', '');
 
-  $('player').replaceWith(iframe);
+  outer.srcdoc = `
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta name="referrer" content="no-referrer">
+      <style>
+        html, body {
+          margin: 0;
+          width: 100%;
+          height: 100%;
+          overflow: hidden;
+        }
+        iframe {
+          width: 100%;
+          height: 100%;
+          border: 0;
+        }
+      </style>
+    </head>
+    <body>
+      <iframe
+        src="https://www.youtube.com/embed/"
+        allow="autoplay; encrypted-media; picture-in-picture"
+        allowfullscreen>
+      </iframe>
+    </body>
+    </html>
+  `;
 
-  player = new YT.Player('player', {
-    width: 200,
-    height: 200,
-    playerVars: {
-      controls: 1,
-      playsinline: 1,
-      rel: 0,
-      iv_load_policy: 3,
-      enablejsapi: 1,
-      origin: 'https://blindlee1324-bit.github.io'
-    },
-    events: {
-      onReady: () => {
-        playerReady = true;
-        player.setVolume(+$('volume').value);
-        sync();
-      },
-      onStateChange: onPlayerState,
-      onError: onPlayerError
-    }
-  });
+  $('player').replaceWith(outer);
+
+  // srcdoc 내부 iframe은 YT.Player가 직접 제어할 수 없으므로
+  // 기존 API 동기화 기능을 유지하려면 별도 메시지 브리지가 필요하다.
+  playerReady = false;
+
+  console.warn(
+    'srcdoc 테스트 구조: 기존 YT.Player API 제어는 아직 연결되지 않았습니다.'
+  );
 }
 
 function sync() {
