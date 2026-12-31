@@ -84,18 +84,34 @@ firebase.auth().onAuthStateChanged(user => {
 });
 
 function createPlayer() {
+  const iframe = document.createElement('iframe');
+
+  iframe.id = 'player';
+  iframe.width = '200';
+  iframe.height = '200';
+  iframe.referrerPolicy = 'no-referrer';
+  iframe.allow = 'autoplay; encrypted-media; picture-in-picture';
+  iframe.allowFullscreen = true;
+
+  $('player').replaceWith(iframe);
+
   player = new YT.Player('player', {
-    width: 200, height: 200,
-   playerVars: {
-  controls: 1,
-  playsinline: 1,
-  rel: 0,
-  iv_load_policy: 3,
-  enablejsapi: 1,
-  origin: 'https://blindlee1324-bit.github.io'
-},
+    width: 200,
+    height: 200,
+    playerVars: {
+      controls: 1,
+      playsinline: 1,
+      rel: 0,
+      iv_load_policy: 3,
+      enablejsapi: 1,
+      origin: 'https://blindlee1324-bit.github.io'
+    },
     events: {
-      onReady: () => { playerReady = true; player.setVolume(+$('volume').value); sync(); },
+      onReady: () => {
+        playerReady = true;
+        player.setVolume(+$('volume').value);
+        sync();
+      },
       onStateChange: onPlayerState,
       onError: onPlayerError
     }
