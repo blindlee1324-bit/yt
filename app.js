@@ -86,7 +86,13 @@ $('join').onclick = () => {
 function createPlayer() {
   player = new YT.Player('player', {
     width: 200, height: 200,
-    playerVars: { controls: 0, disablekb: 1, playsinline: 1, rel: 0, origin: location.origin },
+    playerVars: {
+  loop: 1,
+  start: 0,
+  iv_load_policy: 3,
+  enablejsapi: 1,
+  origin: 'https://blindlee1324-bit.github.io'
+},
     events: {
       onReady: () => { playerReady = true; player.setVolume(+$('volume').value); sync(); },
       onStateChange: onPlayerState,
